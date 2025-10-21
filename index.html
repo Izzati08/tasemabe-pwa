@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- PWA: Tambahkan manifest dan theme-color -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#198754">
+    <title>Sistem Koperasi Tasemabe</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f0f2f5; }
+        .container-main { max-width: 1000px; margin-top: 30px; }
+        .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card-header { background-color: #0d6efd; color: white; font-weight: bold; }
+        .btn-action { padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+        .status-lunas { color: #198754; font-weight: bold; }
+        .status-angsur { color: #ffc107; font-weight: bold; }
+        .status-pending { color: #0d6efd; font-weight: bold; }
+        .proof-img { max-width: 100px; max-height: 100px; cursor: pointer; border: 1px solid #ddd; border-radius: 5px; }
+        .profile-header { background-color: #e9ecef; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .summary-card { text-align: center; }
+        .summary-card h5 { margin: 0; }
+        .summary-card p { margin: 0; color: #6c757d; }
+    </style>
+</head>
+<body>
+
+    <div class="container container-main">
+        <!-- VIEW 1: HALAMAN LOGIN -->
+        <div id="loginView" class="card">
+            <div class="card-body p-5">
+                <h2 class="text-center mb-4">Sistem Koperasi Tasemabe</h2>
+                <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-pane" type="button" role="tab">Login</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-pane" type="button" role="tab">Daftar Anggota Baru</button>
+                    </li>
+                </ul>
+                <div class="tab-content" id="myTabContent">
+                    <div class="tab-pane fade show active" id="login-pane" role="tabpanel">
+                        <form id="loginForm" onsubmit="return login(event)">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Username / No. Anggota</label>
+                                <input type="text" class="form-control" id="username" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="password" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Login</button>
+                            <div class="mt-3 text-center text-muted">
+                                <small>Admin: <strong>admin</strong> / <strong>admin123</strong></small>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="tab-pane fade" id="register-pane" role="tabpanel">
+                        <form id="registerForm" onsubmit="return register(event)">
+                            <div class="mb-3">
+                                <label for="regNama" class="form-label">Nama Lengkap</label>
+                                <input type="text" class="form-control" id="regNama" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="regUsername" class="form-label">Username</label>
+                                <input type="text" class="form-control" id="regUsername" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="regPassword" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="regPassword" required>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">Daftar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: DASHBOARD ADMIN -->
+        <div id="adminDashboardView" style="display: none;">
+            <nav class="navbar navbar-expand-lg navbar-dark bg-primary rounded-top mb-4">
+                <div class="container-fluid">
+                    <a class="navbar-brand" href="#">Koperasi Tasemabe (Admin)</a>
+                    <div class="d-flex">
+                        <span class="navbar-text me-3">Selamat datang, <strong id="currentAdminUser"></strong></span>
+                        <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            </nav>
+            <ul class="nav nav-tabs" id="adminTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#adminMembers" type="button">Data Anggota</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#adminVerification" type="button">Verifikasi Pembayaran</button>
+                </li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="adminMembers">
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>No</th>
+                                            <th>Nama</th>
+                                            <th>No. Anggota</th>
+                                            <th>Status Pokok</th>
+                                            <th>Total Wajib</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminMemberTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="adminVerification">
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <h5>Pembayaran Menunggu Verifikasi</h5>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Anggota</th>
+                                            <th>Jenis</th>
+                                            <th>Jumlah</th>
+                                            <th>Bukti</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="verificationTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: DASHBOARD ANGGOTA -->
+        <div id="memberDashboardView" style="display: none;">
+            <nav class="navbar navbar-expand-lg navbar-dark bg-success rounded-top mb-4">
+                <div class="container-fluid">
+                    <a class="navbar-brand" href="#">Area Anggota</a>
+                    <div class="d-flex">
+                        <button class="btn btn-outline-light btn-sm me-2" onclick="showEditProfileForm()">
+                            <i class="bi bi-person-gear"></i> Edit Profil
+                        </button>
+                        <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="profile-header">
+                <h4 id="memberWelcomeName"></h4>
+                <p class="mb-0">No. Anggota: <strong id="memberNoAnggota"></strong></p>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title text-warning" id="memberTotalPokok">Rp 0</h5>
+                            <p class="card-text">Total Simpanan Pokok</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title text-info" id="memberTotalWajib">Rp 0</h5>
+                            <p class="card-text">Total Simpanan Wajib</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title text-secondary" id="memberTotalSukarela">Rp 0</h5>
+                            <p class="card-text">Total Simpanan Sukarela</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card">
+                        <div class="card-body">
+                            <h5 class="card-title text-success" id="memberTotalAll">Rp 0</h5>
+                            <p class="card-text">Total Seluruh Simpanan</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span>Setor Simpanan</span>
+                </div>
+                <div class="card-body">
+                    <form id="paymentForm" onsubmit="return submitPayment(event)">
+                        <div class="mb-3">
+                            <label for="paymentType" class="form-label">Pilih Jenis Simpanan</label>
+                            <select class="form-select" id="paymentType" onchange="handlePaymentTypeChange()" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="pokok">Simpanan Pokok (Rp 50.000 / angsuran)</option>
+                                <option value="wajib">Simpanan Wajib (Rp 20.000 / bulan)</option>
+                                <option value="pokok_wajib">Simpanan Pokok + Wajib (Rp 70.000)</option>
+                                <option value="sukarela">Simpanan Sukarela (Nominal Bebas)</option>
+                            </select>
+                        </div>
+                        <div id="sukarelaAmountDiv" class="mb-3" style="display: none;">
+                            <label for="sukarelaAmount" class="form-label">Masukkan Nominal Simpanan Sukarela</label>
+                            <input type="number" class="form-control" id="sukarelaAmount" placeholder="Contoh: 50000" min="1000">
+                        </div>
+                        <div class="mb-3">
+                            <label for="paymentProof" class="form-label">Upload Bukti Transfer (Foto/Screenhoot)</label>
+                            <input type="file" class="form-control" id="paymentProof" accept="image/*" required>
+                        </div>
+                        
+                        <div class="alert alert-info d-flex align-items-center" role="alert">
+                            <i class="bi bi-info-circle-fill me-2"></i>
+                            <div>
+                                Silakan transfer ke rekening Koperasi Tasemabe:<br>
+                                <strong>Bank BTN Syariah</strong> - <strong>1010120252</strong> a.n. Koperasi Tasemabe
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Kirim Bukti Pembayaran</button>
+                    </form>
+                    <hr>
+                    <h6>Riwayat Pembayaran Saya</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Jenis</th>
+                                    <th>Jumlah</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="memberHistoryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MODAL: EDIT PROFIL -->
+        <div class="modal fade" id="editProfileModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Profil</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form id="editProfileForm" onsubmit="return updateProfile(event)">
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="editNama" class="form-label">Nama Lengkap</label>
+                                <input type="text" class="form-control" id="editNama" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="editPassword" class="form-label">Password Baru (kosongkan jika tidak ingin mengubah)</label>
+                                <input type="password" class="form-control" id="editPassword">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const SIMPANAN_POKOK = 200000;
+        const ANGSURAN_POKOK = 4;
+        const BESARAN_ANGSURAN = SIMPANAN_POKOK / ANGSURAN_POKOK;
+        const SIMPANAN_WAJIB_BULANAN = 20000;
+
+        let members = [];
+        let loggedInUser = null;
+
+        function loadData() {
+            const storedMembers = localStorage.getItem('koperasiMembers');
+            if (storedMembers) {
+                members = JSON.parse(storedMembers);
+            } else {
+                members = [{
+                    id: 'admin-1',
+                    noAnggota: 'ADMIN-001',
+                    nama: 'Administrator',
+                    username: 'admin',
+                    password: 'admin123',
+                    role: 'admin',
+                    angsuranPokokDibayar: 0,
+                    simpananWajib: 0,
+                    simpananSukarela: 0,
+                    transactions: []
+                }];
+                saveData();
+            }
+        }
+        function saveData() { localStorage.setItem('koperasiMembers', JSON.stringify(members)); }
+
+        function login(event) {
+            event.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const user = members.find(m => (m.username === username || m.noAnggota === username) && m.password === password);
+            
+            if (user) {
+                if (!user.simpananSukarela) user.simpananSukarela = 0;
+                loggedInUser = user;
+                renderApp();
+            } else {
+                alert('Username/No. Anggota atau password salah!');
+            }
+        }
+
+        function register(event) {
+            event.preventDefault();
+            const nama = document.getElementById('regNama').value;
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+
+            if (members.some(m => m.username === username)) {
+                alert('Username sudah terdaftar!');
+                return;
+            }
+
+            const newMember = {
+                id: Date.now().toString(),
+                noAnggota: 'TSB-' + (members.filter(m=>m.role!=='admin').length + 1).toString().padStart(4, '0'),
+                nama: nama,
+                username: username,
+                password: password,
+                role: 'member',
+                angsuranPokokDibayar: 0,
+                simpananWajib: 0,
+                simpananSukarela: 0,
+                transactions: []
+            };
+            members.push(newMember);
+            saveData();
+            alert('Pendaftaran berhasil! Silakan login.');
+            document.getElementById('registerForm').reset();
+            document.getElementById('login-tab').click();
+        }
+
+        function logout() {
+            loggedInUser = null;
+            document.getElementById('loginView').style.display = 'block';
+            document.getElementById('adminDashboardView').style.display = 'none';
+            document.getElementById('memberDashboardView').style.display = 'none';
+            document.getElementById('loginForm').reset();
+        }
+
+        function renderApp() {
+            if (loggedInUser.role === 'admin') {
+                document.getElementById('loginView').style.display = 'none';
+                document.getElementById('memberDashboardView').style.display = 'none';
+                document.getElementById('adminDashboardView').style.display = 'block';
+                document.getElementById('currentAdminUser').innerText = loggedInUser.nama;
+                renderAdminDashboard();
+            } else {
+                document.getElementById('loginView').style.display = 'none';
+                document.getElementById('adminDashboardView').style.display = 'none';
+                document.getElementById('memberDashboardView').style.display = 'block';
+                renderMemberDashboard();
+            }
+        }
+
+        function renderAdminDashboard() {
+            renderAdminMemberTable();
+            renderVerificationTable();
+        }
+        function renderAdminMemberTable() {
+            const tbody = document.getElementById('adminMemberTableBody');
+            tbody.innerHTML = '';
+            const memberList = members.filter(m => m.role === 'member');
+            memberList.forEach((member, index) => {
+                if (!member.simpananSukarela) member.simpananSukarela = 0;
+                const statusPokok = member.angsuranPokokDibayar === ANGSURAN_POKOK ? 'Lunas' : `${member.angsuranPokokDibayar}/${ANGSURAN_POKOK}`;
+                const statusClass = member.angsuranPokokDibayar === ANGSURAN_POKOK ? 'status-lunas' : 'status-angsur';
+                const row = `<tr>
+                    <td>${index + 1}</td><td>${member.nama}</td><td>${member.noAnggota}</td>
+                    <td class="${statusClass}">${statusPokok}</td><td>Rp ${member.simpananWajib.toLocaleString('id-ID')}</td>
+                    <td>${member.angsuranPokokDibayar === ANGSURAN_POKOK ? 'Aktif' : 'Calon Anggota'}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+        function renderVerificationTable() {
+            const tbody = document.getElementById('verificationTableBody');
+            tbody.innerHTML = '';
+            let hasPending = false;
+            members.forEach(member => {
+                member.transactions.forEach(tx => {
+                    if (tx.status === 'pending') {
+                        hasPending = true;
+                        let jenisText = '';
+                        if (tx.type === 'pokok') jenisText = 'Simpanan Pokok';
+                        else if (tx.type === 'wajib') jenisText = 'Simpanan Wajib';
+                        else if (tx.type === 'pokok_wajib') jenisText = 'Simpanan Pokok + Wajib';
+                        else if (tx.type === 'sukarela') jenisText = 'Simpanan Sukarela';
+
+                        const row = `<tr>
+                            <td>${member.nama} (${member.noAnggota})</td>
+                            <td>${jenisText}</td>
+                            <td>Rp ${tx.amount.toLocaleString('id-ID')}</td>
+                            <td><img src="${tx.proofImageUrl}" class="proof-img" onclick="window.open('${tx.proofImageUrl}', '_blank')"></td>
+                            <td>
+                                <button class="btn btn-success btn-sm" onclick="verifyPayment('${member.id}', '${tx.id}')">Verifikasi</button>
+                                <button class="btn btn-danger btn-sm" onclick="rejectPayment('${member.id}', '${tx.id}')">Tolak</button>
+                            </td>
+                        </tr>`;
+                        tbody.innerHTML += row;
+                    }
+                });
+            });
+            if (!hasPending) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">Tidak ada pembayaran yang menunggu verifikasi.</td></tr>';
+            }
+        }
+        function verifyPayment(memberId, transactionId) {
+            const member = members.find(m => m.id === memberId);
+            const transaction = member.transactions.find(t => t.id === transactionId);
+            if (!member || !transaction) return;
+
+            transaction.status = 'verified';
+            if (transaction.type === 'pokok') {
+                member.angsuranPokokDibayar++;
+            } else if (transaction.type === 'wajib') {
+                member.simpananWajib += transaction.amount;
+            } else if (transaction.type === 'pokok_wajib') {
+                member.angsuranPokokDibayar++;
+                member.simpananWajib += SIMPANAN_WAJIB_BULANAN;
+            } else if (transaction.type === 'sukarela') {
+                if (!member.simpananSukarela) member.simpananSukarela = 0;
+                member.simpananSukarela += transaction.amount;
+            }
+            saveData();
+            renderAdminDashboard();
+            alert('Pembayaran berhasil diverifikasi!');
+        }
+        function rejectPayment(memberId, transactionId) {
+            if (confirm('Anda yakin ingin menolak pembayaran ini?')) {
+                const member = members.find(m => m.id === memberId);
+                member.transactions = member.transactions.filter(t => t.id !== transactionId);
+                saveData();
+                renderAdminDashboard();
+                alert('Pembayaran telah ditolak.');
+            }
+        }
+
+        function renderMemberDashboard() {
+            document.getElementById('memberWelcomeName').innerText = loggedInUser.nama;
+            document.getElementById('memberNoAnggota').innerText = loggedInUser.noAnggota;
+            
+            const verifiedPokok = loggedInUser.transactions.filter(t => t.type === 'pokok' && t.status === 'verified').reduce((sum, t) => sum + t.amount, 0);
+            const verifiedWajib = loggedInUser.transactions.filter(t => t.type === 'wajib' && t.status === 'verified').reduce((sum, t) => sum + t.amount, 0);
+            const verifiedSukarela = loggedInUser.transactions.filter(t => t.type === 'sukarela' && t.status === 'verified').reduce((sum, t) => sum + t.amount, 0);
+            
+            document.getElementById('memberTotalPokok').innerText = `Rp ${verifiedPokok.toLocaleString('id-ID')}`;
+            document.getElementById('memberTotalWajib').innerText = `Rp ${verifiedWajib.toLocaleString('id-ID')}`;
+            document.getElementById('memberTotalSukarela').innerText = `Rp ${verifiedSukarela.toLocaleString('id-ID')}`;
+            document.getElementById('memberTotalAll').innerText = `Rp ${(verifiedPokok + verifiedWajib + verifiedSukarela).toLocaleString('id-ID')}`;
+            
+            renderMemberHistory();
+        }
+        function renderMemberHistory() {
+            const tbody = document.getElementById('memberHistoryBody');
+            tbody.innerHTML = '';
+            const sortedTransactions = loggedInUser.transactions.sort((a,b) => new Date(b.date) - new Date(a.date));
+            if (sortedTransactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center">Belum ada riwayat pembayaran.</td></tr>';
+                return;
+            }
+            sortedTransactions.forEach(tx => {
+                const statusClass = tx.status === 'verified' ? 'status-lunas' : 'status-pending';
+                const statusText = tx.status === 'verified' ? 'Terverifikasi' : 'Menunggu Verifikasi';
+                
+                let jenisText = '';
+                if (tx.type === 'pokok') jenisText = 'Simpanan Pokok';
+                else if (tx.type === 'wajib') jenisText = 'Simpanan Wajib';
+                else if (tx.type === 'pokok_wajib') jenisText = 'Simpanan Pokok + Wajib';
+                else if (tx.type === 'sukarela') jenisText = 'Simpanan Sukarela';
+
+                const row = `<tr>
+                    <td>${new Date(tx.date).toLocaleString('id-ID')}</td>
+                    <td>${jenisText}</td>
+                    <td>Rp ${tx.amount.toLocaleString('id-ID')}</td>
+                    <td class="${statusClass}">${statusText}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function handlePaymentTypeChange() {
+            const paymentType = document.getElementById('paymentType').value;
+            const sukarelaDiv = document.getElementById('sukarelaAmountDiv');
+            const sukarelaInput = document.getElementById('sukarelaAmount');
+
+            if (paymentType === 'sukarela') {
+                sukarelaDiv.style.display = 'block';
+                sukarelaInput.setAttribute('required', '');
+            } else {
+                sukarelaDiv.style.display = 'none';
+                sukarelaInput.removeAttribute('required');
+                sukarelaInput.value = '';
+            }
+        }
+
+        function submitPayment(event) {
+            event.preventDefault();
+            const type = document.getElementById('paymentType').value;
+            const fileInput = document.getElementById('paymentProof');
+            const file = fileInput.files[0];
+            
+            if (!file) return;
+
+            if (type === 'sukarela') {
+                const sukarelaAmount = parseFloat(document.getElementById('sukarelaAmount').value);
+                if (isNaN(sukarelaAmount) || sukarelaAmount <= 0) {
+                    alert('Masukkan nominal simpanan sukarela yang valid.');
+                    return;
+                }
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let amount = 0;
+                if (type === 'pokok') {
+                    amount = BESARAN_ANGSURAN;
+                } else if (type === 'wajib') {
+                    amount = SIMPANAN_WAJIB_BULANAN;
+                } else if (type === 'pokok_wajib') {
+                    amount = BESARAN_ANGSURAN + SIMPANAN_WAJIB_BULANAN;
+                } else if (type === 'sukarela') {
+                    amount = parseFloat(document.getElementById('sukarelaAmount').value);
+                }
+
+                const newTransaction = {
+                    id: Date.now().toString(),
+                    type: type,
+                    amount: amount,
+                    status: 'pending',
+                    proofImageUrl: e.target.result,
+                    date: new Date().toISOString()
+                };
+                loggedInUser.transactions.push(newTransaction);
+                
+                const memberIndex = members.findIndex(m => m.id === loggedInUser.id);
+                members[memberIndex] = loggedInUser;
+                
+                saveData();
+                renderMemberDashboard();
+                document.getElementById('paymentForm').reset();
+                handlePaymentTypeChange();
+                alert('Bukti pembayaran berhasil dikirim. Menunggu verifikasi dari admin.');
+            };
+            reader.readAsDataURL(file);
+        }
+        function showEditProfileForm() {
+            document.getElementById('editNama').value = loggedInUser.nama;
+            document.getElementById('editPassword').value = '';
+            const modal = new bootstrap.Modal(document.getElementById('editProfileModal'));
+            modal.show();
+        }
+        function updateProfile(event) {
+            event.preventDefault();
+            const newName = document.getElementById('editNama').value;
+            const newPassword = document.getElementById('editPassword').value;
+            
+            const memberIndex = members.findIndex(m => m.id === loggedInUser.id);
+            members[memberIndex].nama = newName;
+            if (newPassword) {
+                members[memberIndex].password = newPassword;
+            }
+            loggedInUser = members[memberIndex];
+            saveData();
+            renderApp();
+            bootstrap.Modal.getInstance(document.getElementById('editProfileModal')).hide();
+            alert('Profil berhasil diperbarui!');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('Service worker registered.', reg))
+                    .catch(err => console.error('Service worker registration failed:', err));
+            }
+        });
+
+    </script>
+</body>
+</html>
